@@ -10,7 +10,8 @@
     "lint": "eslint .",
     "type-check": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
-    "backup": "node --env-file-if-exists=.env.local scripts/backup-store.mjs"
+    "backup": "node --env-file-if-exists=.env.local scripts/backup-store.mjs",
+    "demo:export": "node scripts/export-demo.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.544.0",

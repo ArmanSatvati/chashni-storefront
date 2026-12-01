@@ -1,66 +1,74 @@
-# چاشنی
+# Chashni · چاشنی
 
-فروشگاه راست‌چین با Next.js و SQLite. جریان خرید مهمان از جست‌وجو و کاتالوگ تا مرور سبد، انتخاب ارسال، بازبینی پیش از پرداخت و رسید قابل پیگیری پیاده‌سازی شده است.
+**A Persian, right-to-left storefront for chocolate, coffee, and specialty snacks.**
 
-[گزارش نسخهٔ چهارم](RELEASE-v4.md) جزئیات مقایسه، تغییرات و موارد باز راه‌اندازی را دارد.
+Chashni is a full-stack commerce portfolio project built with Next.js, TypeScript, React, and SQLite. A shopper can browse the catalog, save products, check delivery costs, check out as a guest, and track an order. An operator can maintain the catalog and inventory, check payments, and progress orders through fulfillment.
 
-## اجرا و بررسی لوکال
+[Browser demo](docs/index.html) · [Persian operations guide](OPERATIONS.fa.md) · [Release and competitor review](RELEASE-v4.md)
 
-Node.js 24 لازم است. در پوشهٔ پروژه اجرا کنید.
+![Chashni sample chocolate and coffee editorial photography](public/images/editorial/hero.webp)
+
+## Try it
+
+| Preview | What you can do |
+| --- | --- |
+| [Standalone browser demo](docs/index.html) | Open the file in a browser to explore the homepage, categories, search, product pages, offers, and help with embedded sample images. |
+| Full local application | Run a guest checkout with test data, simulate payment, use the admin panel, and follow an order to shipping. |
+
+### Run the full application
+
+Requires **Node.js 24** and npm.
 
 ```powershell
-Copy-Item .env.example .env.local
 npm ci
+Copy-Item .env.example .env.local
 npm run dev -- --webpack
 ```
 
-فروشگاه به‌صورت پیش‌فرض در http://localhost:3000 در حالت آزمایشی است. برای دسترسی به `/admin` یک رمز خصوصی با دست‌کم ۱۶ کاراکتر در `CHASHNI_ADMIN_PASSWORD` قرار دهید. با اطلاعات فرضی تست کنید. در پیش‌نمایش، پیک شهر تهران و پست برای تهران در دسترس‌اند. سایر مقصدها پست دارند. مبلغ و زمان تحویل نمونه پیش از ثبت دیده می‌شوند.
+Open [http://localhost:3000](http://localhost:3000). Add a product to the cart, enter fictional delivery information, select shipping, and review the total. After placing the order, try the success or failure option on the test payment page. The default `demo` mode uses sample inventory and a separate SQLite database.
 
-برای آزمون خرید، یک کالا را در سبد بگذارید، استان و شهر را وارد کنید، روش ارسال را انتخاب کنید، به بازبینی بروید و ثبت کنید. از رسید می‌توانید پرداخت آزمایشی موفق یا ناموفق را اجرا کنید. نتیجه و کد پیگیری در همان صفحه دیده می‌شوند. تغییر به «ارسال‌شده» در پنل به کد رهگیری نیاز دارد.
+Set `CHASHNI_ADMIN_PASSWORD` in `.env.local` to a private password of at least 16 characters, restart the application, and open [http://localhost:3000/admin](http://localhost:3000/admin). Use the admin view to find the test order, move it to packing, and enter a test tracking code. Return to the shopper’s receipt to see the status change.
 
-```powershell
+## Engineering highlights
+
+| Area | Implementation |
+| --- | --- |
+| Discovery | Persian and English search, category and price filters, stock and offer filters, related products, discounts, and a browser-local saved list. |
+| Checkout | Address and phone validation, delivery fees and estimates, optional delivery notes, order review, and a configurable minimum merchandise subtotal. |
+| Inventory and pricing | Server-side validation of unit prices, shipping, and totals. SQLite transactions reserve stock and deduplicate checkout submissions. |
+| Payments | Simulated payments, cash on delivery, and a Zarinpal integration with server-side verification, retry handling, and payment reconciliation. |
+| Fulfillment | Order status history, tracking codes, private delivery details, order filters, and CSV export that omits customer contact information. |
+| Catalog operations | Product editing, stock and price controls, allergen and expiry fields, and validated image uploads stored as WebP. |
+
+### Where to start in the code
+
+- [Checkout action](src/app/checkout/actions.ts) validates the shipping quote and passes the order to the persistence layer.
+- [Commerce database](src/lib/commerce-db.ts) manages stock, orders, status history, and payment state in SQLite.
+- [Payment orchestration](src/lib/order-payment.ts) and the [Zarinpal adapter](src/lib/zarinpal.ts) reconcile the gateway response with the stored order.
+- [Admin panel](src/app/admin/page.tsx) covers order lookup and inventory, with an [authenticated export route](src/app/admin/orders/export/route.ts).
+- [Tests](tests/) cover checkout integrity, duplicate submissions, expiry, payment callbacks, stock edits, search, image handling, and private order exports.
+
+## Verification
+
+```text
 npm test
-npm run type-check
 npm run lint
 npm run build -- --webpack
-npm start
+npm run type-check
 ```
 
-## کاتالوگ و سفارش
+The GitHub Actions workflow runs the same checks for pushes and pull requests. The browser demo is generated from a built storefront and a temporary database seeded with sample products.
 
-از `/admin` می‌توان کالا افزود، اطلاعاتی مانند برند، اندازه، ترکیبات، آلرژن‌ها و تاریخ انقضای محموله را ثبت کرد و کالا را نمایش داد یا پنهان کرد. قیمت و موجودی قابل فروش از همان پنل قابل تغییرند. کالای تازه با موجودی صفر ثبت می‌شود. اگر تاریخ انقضا گذشته باشد، سرور اجازهٔ خرید کالا را نمی‌دهد.
+```text
+npm run demo:export
+```
 
-تصویر کالا را از پنل بارگذاری کنید. فرمت‌های JPG، PNG و WebP تا ۸۵۰ کیلوبایت پذیرفته می‌شوند و فایل در دیتابیس به‌صورت WebP ذخیره می‌شود. استفاده از فایل‌های موجود در `public/images/products/` هم ممکن است. مسیر تصاویر اصلی خانه در `src/data/storefront.ts` است. در سفارش، نام کالا، قیمت واحد، مبلغ و گزینهٔ ارسال هنگام ثبت ذخیره می‌شوند. شماره موبایل و نشانی در رهگیری عمومی نمایش داده نمی‌شوند.
+## Portfolio publishing
 
-## پرداخت و ارسال واقعی
+The standalone catalog demo lives at `docs/index.html`. To publish it on GitHub Pages, push the repository, then set **Settings → Pages → Deploy from a branch → main → /docs**. The resulting URL can go in the repository’s About section and on a résumé. [GitHub Pages publishing guide](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
-- `CHASHNI_PAYMENT_MODE=cash-on-delivery` برای ثبت سفارش با پرداخت هنگام تحویل. `CHASHNI_PAYMENT_MODE=zarinpal` برای زرین‌پال.
-- `CHASHNI_TEHRAN_SHIPPING_TOMAN` و `CHASHNI_POST_SHIPPING_TOMAN` مبلغ ثابت ارسال به تومان‌اند. زمان برآوردی با `CHASHNI_TEHRAN_DELIVERY_DAYS` و `CHASHNI_POST_DELIVERY_DAYS` تنظیم می‌شود.
-- `CHASHNI_MINIMUM_ORDER_TOMAN` حداقل جمع کالاها پیش از هزینهٔ ارسال است. پیش‌فرض صفر است و می‌توان آن را در تنظیمات فروشگاه تغییر داد.
-- در حالت زرین‌پال، `CHASHNI_SITE_URL` باید دامنهٔ HTTPS عمومی و `CHASHNI_ZARINPAL_MERCHANT_ID` شناسهٔ پذیرنده باشد. برای پیش‌تولید، از محیط آزمایشی درگاه و `CHASHNI_ZARINPAL_SANDBOX=1` استفاده کنید. در تست‌های کد، پاسخ درگاه شبیه‌سازی می‌شود.
-- مبلغ در سایت به تومان و در درخواست و تأیید زرین‌پال به ریال است. بازگشت از درگاه به‌تنهایی وضعیت سفارش را تغییر نمی‌دهد. سرور مبلغ را با شناسهٔ ذخیره‌شده دوباره تأیید می‌کند. پاسخ تکراری ثبت دوبارهٔ سفارش ایجاد نمی‌کند.
-- تا پیش از صدور لینک درگاه، رزرو آزمایشی یا آنلاین ۲۰ دقیقه اعتبار دارد. پس از صدور لینک، سفارش نامشخص باید در درگاه استعلام شود. تأیید معتبر به ثبت سفارش و پاسخ قطعی `REVERSED` به آزادسازی موجودی منجر می‌شود. در پاسخ نامشخص، موجودی رزرو می‌ماند و پنل گزینهٔ استعلام دوباره دارد. برگشت مبلغ سفارش پرداخت‌شده فرایند عملیاتی جداگانه دارد.
-- ارسال در این نسخه از پنل و با کد رهگیری ثبت می‌شود. نرخ و تاریخ تحویل را براساس فرایند تأییدشدهٔ فروشگاه تنظیم کنید. اتصال خودکار به شرکت ارسال فعلاً در نظر گرفته نشده است.
-- اطلاعات فروشنده، تعرفهٔ ارسال، شرایط خرید، بازگشت و حریم خصوصی را از `/admin/settings` ثبت کنید. متغیرهای محیطی برای مقدارهای پیش‌فرض قابل استفاده‌اند. اطلاعات عمومی در `/help` و `/policies` نشان داده می‌شوند.
-- دیتابیس نسخهٔ آزمایشی از فروش واقعی جداست. از SQLite روی دیسک پایدار و قابل‌نوشتن استفاده کنید. قبل از ارتقا از دیتابیس فعلی نسخهٔ پشتیبان تهیه کنید. این نسخه جدول سفارش قبلی را خودکار ارتقا می‌دهد.
-- بعد از بررسی کاتالوگ، دامنه و سیاست‌های فروشگاه، `CHASHNI_INDEX_STORE=1` را برای جست‌وجوپذیری فعال کنید. صفحات تراکنشی و مدیریت برای ایندکس در نظر گرفته نشده‌اند.
+The full application needs a Node.js host with a persistent writable volume for SQLite. A production rollout also needs verified product and seller data, HTTPS, a configured merchant account, and a real end-to-end payment and delivery test. The photos and product listings in this repository are samples. See the [operations guide](OPERATIONS.fa.md) for configuration and backups.
 
-## مقایسهٔ تجربهٔ خرید
+**Résumé entry**
 
-| نقطهٔ مقایسه | مشاهده | تصمیم برای چاشنی |
-| --- | --- | --- |
-| [سرزمین انرژی، فروشگاه](https://sarzaminenergy.com/shop/) | دسته‌بندی، بازهٔ قیمت و مسیر روشن بازگشت از سبد خالی | جست‌وجو با نام یا برند، بازهٔ قیمت، فیلتر هم‌زمان موجودی و تخفیف |
-| [سرزمین انرژی، ارسال](https://sarzaminenergy.com/order-submission-procedures/) | تفکیک تهران و شهرستان و مسیر راهنمای ارسال | تعرفهٔ قابل تنظیم، انتخاب مقصد و روش، نمایش هزینه و زمان پیش از ثبت |
-| [Hotel Chocolat](https://www.hotelchocolat.com/uk) | هدیه بر اساس موقعیت و مخاطب، مسیر مستقل نسبت به کاتالوگ عمومی | دسته و ورودی مستقل هدیه، عکس مجزا، اطلاعات بسته روی صفحهٔ محصول |
-| [فروشگاه تنقلات](https://unqbuy.com/@tanagholat.shop) | دسته‌های متنوع، نمایش محصول براساس عنوان و بسته‌بندی | برند، ترکیبات، انقضا و آلرژن‌های قابل تنظیم از پنل |
-| [پژوهش Baymard](https://baymard.com/blog/checkout-flow-average-form-fields) | فیلدهای قابل فهم، خرید مهمان و دیدن مبلغ قبل از پرداخت | فرم کوتاه با خطای کنار فیلد، بازبینی سفارش و رسید با کد قابل کپی |
-
-مقایسه مربوط به مسیرهای عمومی مشاهده‌شده است. جزئیات پنل مدیریت و زیرساخت رقبا در دسترس عمومی نیست.
-
-
-## چک نهایی پیش از فروش
-
-- در دیتابیس فروش، محصول، عکس، موجودی، قیمت و شرایط واقعی را ثبت کنید. تنظیمات دیتابیس آزمایشی به فروش منتقل نمی‌شوند.
-- روی دامنهٔ HTTPS، `/healthz` را بررسی و خرید را با مقصد تهران و یک استان دیگر از مرورگر موبایل امتحان کنید. در پیش‌تولید، یک پرداخت موفق و یک پرداخت ناموفق را با پذیرندهٔ آزمایشی خود درگاه آزمایش کنید.
-- از همان دیتابیس قبل از تغییر نسخه و به‌صورت دوره‌ای پشتیبان تهیه کنید. با `npm run backup -- C:/path/to/backups` می‌توان از دیتابیس فعال SQLite نسخهٔ سالم گرفت. از متغیر محیطی یا `.env.local` برای همان مسیر دیتابیس سرویس استفاده کنید. نسخهٔ پشتیبان شامل اطلاعات سفارش است.
-- برای سفارش‌های در انتظار پرداخت آنلاین، نتیجه را از صفحهٔ همان سفارش در پنل استعلام کنید. پاسخ نامشخص باعث آزادسازی خودکار نمی‌شود، زیرا احتمال تأیید بعدی وجود دارد.
+> Built Chashni, a Persian RTL e-commerce application with guest checkout, transactional stock reservations, server-side payment verification, order tracking, and catalog administration. Stack includes Next.js, TypeScript, React, and SQLite.
